@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tìm kiếm bằng hình ảnh – Nhóm 46 Shop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="buyer-body">
+  <header class="shop-header">
+    <div class="shop-header-top">
+      <div class="shop-header-top-inner">
+        <span>Nhóm 46 – Giao diện người mua</span>
+        <div class="shop-top-links">
+          <a class="shop-top-link" href="/">Trang chủ</a>
+          <a class="shop-top-link fw-bold text-decoration-underline" href="/search/image">Tìm bằng ảnh</a>
+          <a class="shop-top-link" href="/user/profile">Hồ sơ</a>
+          <a class="shop-top-link" href="/login">Đăng nhập</a>
+          <a class="shop-top-link" href="/admin/products">Quản trị</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop-header-main">
+      <a class="shop-brand-logo" href="/">NHÓM 46 SHOP</a>
+
+      <form class="shop-search-form" action="/search" method="get">
+        <input
+          id="topSearchInput"
+          name="q"
+          type="search"
+          class="shop-search-input"
+          placeholder="Tìm sản phẩm hoặc mã loại (vd: t_shirt, pants, shirt)..."
+        />
+        <button type="submit" class="shop-search-btn">Tìm kiếm</button>
+      </form>
+
+      <a class="shop-cart-link" href="/cart">
+        Giỏ hàng (<span data-cart-count>0</span>)
+      </a>
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="h5 fw-bold text-dark mb-1">Tìm kiếm &amp; gợi ý sản phẩm bằng hình ảnh</h1>
+        <p class="small text-secondary mb-0">
+          Quy định ảnh tải lên: định dạng <strong>JPG, PNG, WEBP</strong> · dung lượng tối đa <strong>5MB</strong>.
+        </p>
+      </div>
+      <a href="/" class="btn btn-sm btn-outline-primary">&larr; Về trang chủ</a>
+    </div>
+
+    <div id="imageSearchAlertBox"></div>
+
+    <section class="shop-section-card">
+      <div class="row g-4 align-items-start">
+        <div class="col-md-6">
+          <label for="imageFileInput" class="form-label small fw-semibold">Chọn ảnh trang phục</label>
+          <input
+            id="imageFileInput"
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            class="form-control form-control-sm mb-2"
+            onchange="onImageFileSelected(event)"
+          />
+          <div class="small text-secondary mb-3">
+            Hỗ trợ <strong>JPG, PNG, WEBP</strong> · tối đa <strong>5MB</strong>.
+          </div>
+
+          <div class="border rounded p-3 text-center bg-light mb-3">
+            <img
+              id="imagePreviewEl"
+              src=""
+              alt="Xem trước ảnh tải lên"
+              class="img-fluid rounded d-none mx-auto"
+              style="max-height: 260px; object-fit: contain;"
+            />
+            <div id="imagePreviewPlaceholder" class="small text-secondary py-4">
+              Chưa có ảnh nào được chọn để xem trước.
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <button id="analyzeImageBtn" type="button" class="btn btn-sm btn-primary fw-semibold" onclick="onAnalyzeImageClick()">
+              Nhận diện &amp; gợi ý sản phẩm
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="onClearImageSearch()">
+              Xóa ảnh / Đặt lại
+            </button>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <h2 class="h6 fw-bold text-dark mb-2">Trạng thái &amp; kết quả nhận diện</h2>
+
+          <div id="imageStatusBox" class="ui-alert-banner mb-3">
+            Chờ tải ảnh lên để nhận diện loại trang phục và gợi ý sản phẩm cùng loại.
+          </div>
+
+          <div id="detectionSummaryBox" class="border rounded p-3 bg-white d-none">
+            <div class="small text-secondary mb-1">Loại trang phục nhận diện</div>
+            <div class="mb-2">
+              <strong id="detectedCategoryCode" class="text-dark fs-6"></strong>
+              <span id="detectedCategoryVi" class="text-secondary small ms-1"></span>
+            </div>
+
+            <div class="small text-secondary mb-1">Độ tin cậy</div>
+            <div class="fw-semibold text-dark mb-2" id="detectedConfidence"></div>
+
+            <div class="small text-secondary mb-1">Màu chủ đạo ước lượng</div>
+            <div class="fw-semibold text-dark" id="detectedColor"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shop-section-card">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="shop-section-title mb-0">Sản phẩm gợi ý (lọc theo loại &amp; xếp theo màu chủ đạo)</h2>
+        <span id="suggestedCountLabel" class="small text-secondary"></span>
+      </div>
+      <div id="suggestedProductsGrid" class="product-list-grid">
+        <div class="small text-secondary">Chưa có kết quả gợi ý. Hãy chọn ảnh và bấm "Nhận diện &amp; gợi ý sản phẩm".</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shop-footer">
+    <div class="shop-footer-inner">
+      <div>
+        <strong class="text-dark d-block mb-1">Nhóm 46 Shop</strong>
+        <span>Hỗ trợ tìm kiếm &amp; gợi ý trang phục.</span>
+      </div>
+      <div>
+        <strong class="text-dark d-block mb-1">Quy định ảnh tải lên</strong>
+        <span>Định dạng: JPG, PNG, WEBP · Dung lượng tối đa: 5MB.</span>
+      </div>
+    </div>
+  </footer>
+  <script src="/js/site.js"></script>
+  <script>
+    const maxUploadBytes = 5 * 1024 * 1024;
+    const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp"];
+    const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+    const validCategories = [
+      "pants", "t_shirt", "top", "jacket", "shirt",
+      "dress", "hoodie", "shorts", "sweater", "skirt",
+      "bag", "cardigan", "hat", "vest", "scarf"
+    ];
+
+    let selectedFile = null;
+
+    function showImageSearchAlert(type, message) {
+      const box = document.getElementById("imageSearchAlertBox");
+      if (!box) return;
+      const cls = type === "error" ? "is-error" : "is-success";
+      box.innerHTML = `<div class="ui-alert-banner ${cls}">${message}</div>`;
+    }
+
+    function clearImageSearchAlert() {
+      const box = document.getElementById("imageSearchAlertBox");
+      if (box) box.innerHTML = "";
+    }
+
+    function setImageStatus(message) {
+      const statusBox = document.getElementById("imageStatusBox");
+      if (statusBox) statusBox.textContent = message;
+    }
+
+    function validateImageFile(file) {
+      if (!file) {
+        return { ok: false, error: "Vui lòng chọn một file ảnh trước khi nhận diện." };
+      }
+      const lowerName = String(file.name || "").toLowerCase();
+      const hasValidExt = allowedExtensions.some((ext) => lowerName.endsWith(ext));
+      const hasValidMime = allowedMimeTypes.includes(String(file.type || "").toLowerCase());
+      if (!hasValidExt && !hasValidMime) {
+        return { ok: false, error: "Định dạng ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG hoặc WEBP." };
+      }
+      if (file.size > maxUploadBytes) {
+        return { ok: false, error: "Dung lượng ảnh vượt quá giới hạn tối đa 5MB." };
+      }
+      return { ok: true };
+    }
+
+    function resetPreviewBox(placeholderText) {
+      const previewEl = document.getElementById("imagePreviewEl");
+      const placeholderEl = document.getElementById("imagePreviewPlaceholder");
+      if (previewEl) {
+        previewEl.onerror = null;
+        previewEl.removeAttribute("src");
+        previewEl.classList.add("d-none");
+      }
+      if (placeholderEl) {
+        placeholderEl.textContent = placeholderText || "Chưa có ảnh nào được chọn để xem trước.";
+        placeholderEl.classList.remove("d-none");
+      }
+    }
+
+    function onImageFileSelected(event) {
+      clearImageSearchAlert();
+      const file = event.target && event.target.files ? event.target.files[0] : null;
+      const previewEl = document.getElementById("imagePreviewEl");
+      const placeholderEl = document.getElementById("imagePreviewPlaceholder");
+
+      if (!file) {
+        selectedFile = null;
+        resetPreviewBox("Chưa có ảnh nào được chọn để xem trước.");
+        setImageStatus("Chờ tải ảnh lên để nhận diện loại trang phục và gợi ý sản phẩm cùng loại.");
+        return;
+      }
+
+      const check = validateImageFile(file);
+      if (!check.ok) {
+        selectedFile = null;
+        event.target.value = "";
+        resetPreviewBox("Chưa có ảnh nào được chọn để xem trước.");
+        showImageSearchAlert("error", check.error);
+        setImageStatus(check.error);
+        return;
+      }
+
+      selectedFile = file;
+
+      const reader = new FileReader();
+      reader.onload = function (loadEvent) {
+        const dataUrl = loadEvent.target && typeof loadEvent.target.result === "string"
+          ? loadEvent.target.result
+          : "";
+        if (!dataUrl || !previewEl) {
+          resetPreviewBox("Không thể đọc dữ liệu xem trước của ảnh.");
+          return;
+        }
+
+        previewEl.onerror = function () {
+          resetPreviewBox("File ảnh có thể bị hỏng hoặc không hiển thị được trên trình duyệt.");
+          showImageSearchAlert("error", "Không hiển thị được ảnh xem trước. Vui lòng thử chọn một ảnh khác.");
+        };
+
+        previewEl.src = dataUrl;
+        previewEl.classList.remove("d-none");
+        if (placeholderEl) placeholderEl.classList.add("d-none");
+        setImageStatus(`Đã chọn ảnh. Bấm "Nhận diện & gợi ý sản phẩm" để xử lý.`);
+      };
+
+      reader.onerror = function () {
+        selectedFile = null;
+        resetPreviewBox("Không thể đọc file ảnh đã chọn.");
+        showImageSearchAlert("error", "Đã xảy ra lỗi khi đọc file ảnh.");
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    function inferMockAiPayload(file) {
+      const name = String(file.name || "").toLowerCase();
+      let categoryName = "t_shirt";
+      for (const code of validCategories) {
+        if (name.includes(code)) {
+          categoryName = code;
+          break;
+        }
+      }
+      if (categoryName === "t_shirt") {
+        if (name.includes("quan") || name.includes("jean") || name.includes("trouser")) categoryName = "pants";
+        else if (name.includes("so_mi") || name.includes("somi")) categoryName = "shirt";
+        else if (name.includes("khoac") || name.includes("coat")) categoryName = "jacket";
+        else if (name.includes("vay") || name.includes("dam")) categoryName = "dress";
+      }
+
+      let dominantColor = "white";
+      if (name.includes("black") || name.includes("den")) dominantColor = "black";
+      else if (name.includes("blue") || name.includes("xanh")) dominantColor = "blue";
+
+      return {
+        categoryName,
+        confidence: 0.88,
+        dominantColor,
+        message: "Prediction successful",
+        status: "success"
+      };
+    }
+
+    function renderSuggestions(categoryName, dominantColor) {
+      const gridEl = document.getElementById("suggestedProductsGrid");
+      const countEl = document.getElementById("suggestedCountLabel");
+      if (!gridEl) return;
+
+      const allProducts = typeof loadProducts === "function" ? loadProducts() : [];
+      const activeProducts = allProducts.filter((p) => p && p.status !== "HIDDEN");
+
+      const sameCategory = activeProducts.filter(
+        (p) => String(p.categoryCode || "").toLowerCase() === String(categoryName || "").toLowerCase()
+      );
+      const pool = sameCategory.length > 0 ? sameCategory : activeProducts;
+
+      const ranked = [...pool].sort((a, b) => {
+        const aMatch = String(a.dominantColor || "").toLowerCase() === String(dominantColor || "").toLowerCase() ? 1 : 0;
+        const bMatch = String(b.dominantColor || "").toLowerCase() === String(dominantColor || "").toLowerCase() ? 1 : 0;
+        return bMatch - aMatch;
+      });
+
+      if (countEl) {
+        countEl.textContent =
+          sameCategory.length > 0
+            ? `Tìm thấy ${ranked.length} sản phẩm cùng loại "${categoryName}" (ưu tiên màu "${dominantColor}")`
+            : `Chưa có sản phẩm cùng loại "${categoryName}" trong mẫu, hiển thị ${ranked.length} sản phẩm tham khảo`;
+      }
+
+      if (ranked.length === 0) {
+        gridEl.innerHTML = `<div class="ui-alert-banner is-error w-100">Không có sản phẩm gợi ý phù hợp.</div>`;
+        return;
+      }
+
+      if (typeof buildProductCardHtml === "function") {
+        gridEl.innerHTML = ranked.map((p) => buildProductCardHtml(p, "/product-detail")).join("");
+      } else {
+        gridEl.innerHTML = `<div class="small text-secondary">Đã nhận diện loại ${categoryName} nhưng thiếu hàm hiển thị thẻ sản phẩm.</div>`;
+      }
+    }
+
+    function onAnalyzeImageClick() {
+      clearImageSearchAlert();
+      const check = validateImageFile(selectedFile);
+      if (!check.ok) {
+        showImageSearchAlert("error", check.error);
+        setImageStatus(check.error);
+        return;
+      }
+
+      const btn = document.getElementById("analyzeImageBtn");
+      if (btn) btn.disabled = true;
+      setImageStatus("Đang xử lý ảnh và nhận diện loại trang phục...");
+
+      setTimeout(() => {
+        try {
+          const result = inferMockAiPayload(selectedFile);
+          const catVi = typeof getCategoryViName === "function" ? getCategoryViName(result.categoryName) : "";
+
+          document.getElementById("detectionSummaryBox").classList.remove("d-none");
+          document.getElementById("detectedCategoryCode").textContent = result.categoryName;
+          document.getElementById("detectedCategoryVi").textContent = catVi ? `(${catVi})` : "";
+          document.getElementById("detectedConfidence").textContent = `${Math.round(Number(result.confidence || 0) * 100)}% (${result.confidence})`;
+          document.getElementById("detectedColor").textContent = result.dominantColor;
+
+          setImageStatus(`Hoàn tất: loại trang phục "${result.categoryName}" · độ tin cậy ${result.confidence}.`);
+          renderSuggestions(result.categoryName, result.dominantColor);
+        } catch (err) {
+          showImageSearchAlert("error", "Không thể xử lý ảnh hoặc dịch vụ nhận diện đang gặp sự cố.");
+          setImageStatus("Đã xảy ra lỗi khi phân tích ảnh.");
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }, 300);
+    }
+
+    function onClearImageSearch() {
+      clearImageSearchAlert();
+      selectedFile = null;
+      const input = document.getElementById("imageFileInput");
+      if (input) input.value = "";
+      resetPreviewBox("Chưa có ảnh nào được chọn để xem trước.");
+      document.getElementById("detectionSummaryBox").classList.add("d-none");
+      document.getElementById("suggestedCountLabel").textContent = "";
+      document.getElementById("suggestedProductsGrid").innerHTML =
+        `<div class="small text-secondary">Chưa có kết quả gợi ý. Hãy chọn ảnh và bấm "Nhận diện &amp; gợi ý sản phẩm".</div>`;
+      setImageStatus("Chờ tải ảnh lên để nhận diện loại trang phục và gợi ý sản phẩm cùng loại.");
+    }
+  </script>
+</body>
+</html>

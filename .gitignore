@@ -1,0 +1,7 @@
+target/
+.vscode/
+log.txt
+*.log
+application-local.properties
+uploads/
+.github/modernize/
